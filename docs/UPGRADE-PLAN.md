@@ -2,17 +2,17 @@
 
 ## Current state
 
-Score: 6/10 (was 4/10) — app now has the full MAUI layout and its shared XAML/C#
-compiles (XamlC) against the core; platform heads are CI-built only, no persistence yet.
+Score: 6/10 (was 4/10). The MAUI 11 migration includes shared XAML/C# compilation,
+an Android Debug build, and an iOS simulator build and launch gate. App data is
+still held in memory.
 
 ## Backlog
 
-- P0: Confirm the new `android` CI job is green on GitHub (never run locally:
-  this container has no Android SDK / MAUI workload). Fix whatever it reports.
+- P1 (owner decision): review the MAUI 11 rollout, including the Android API 24 and iOS 15 floors.
 - P1: Thai support — Thai has no sentence punctuation or word spaces; needs a dictionary word segmenter (e.g. ICU `BreakIterator`) before scoring.
 - P1: Optional online abstractive mode via the Central AI Gateway, clearly labelled and opt-in (would need the INTERNET permission).
 - P1: Share-sheet / clipboard input and copy-summary button.
-- P2: Build `net8.0-ios` on a macOS runner.
+- P2: Verify editor, on-device summary and keyboard behavior on Android and iOS devices before release.
 - P2: Add a solution file or `Directory.Build.props` to share analyzer settings
   between core and app.
 
