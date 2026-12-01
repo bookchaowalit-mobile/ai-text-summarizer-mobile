@@ -14,7 +14,6 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-
 jobs:
   core:
     name: Core library (build + unit tests)
@@ -75,6 +74,8 @@ jobs:
     name: iOS simulator build and launch
     runs-on: xcode-27
     timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     needs: [core, app-shared]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -88,19 +89,26 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks
       - run: dotnet workload install maui-ios
-      - run: dotnet build TextSummarizer.csproj -f net11.0-ios --configuration Debug -p:RuntimeIdentifier=iossimulator-arm64
-      - name: Launch on an iOS 27 simulator
+      - run: dotnet build TextSummarizer.csproj -f net11.0-ios -p:TargetFrameworks=net11.0-ios --configuration Debug -p:RuntimeIdentifier=iossimulator-arm64
+      - name: Launch on an iOS 27.2 simulator
         shell: bash
         env:
           APP_BUNDLE_ID: com.bookchaowalit.textsummarizer
         run: |
           simulator=$(xcrun simctl list devices available --json | jq -r '
-            [.devices | to_entries[] | select(.key | contains(".iOS-27-")) | .value[] |
-              select(.isAvailable and (.deviceTypeIdentifier | contains(".iPhone-")))]
+            [.devices | to_entries[] | select(.key | endswith(".iOS-27-2")) | .value[] |
+              select(.isAvailable and (.deviceTypeIdentifier // "" | contains(".iPhone-")))]
             | first | .udid // empty')
-          test -n "$simulator" || { echo '::error::No iOS 27 iPhone simulator is available'; exit 1; }
+          test -n "$simulator" || { echo '::error::No iOS 27.2 iPhone simulator is available'; exit 1; }
           xcrun simctl bootstatus "$simulator" -b
-          xcrun simctl install "$simulator" bin/Debug/net11.0-ios/iossimulator-arm64/TextSummarizer.app
+          app=bin/Debug/net11.0-ios/iossimulator-arm64/TextSummarizer.app
+          test "$(plutil -extract CFBundleIdentifier raw -o - "$app/Info.plist")" = "$APP_BUNDLE_ID"
+          minimum_ios=$(plutil -extract MinimumOSVersion raw -o - "$app/Info.plist")
+          case "$minimum_ios" in
+            15.0|15.0.0) ;;
+            *) echo "::error::Unexpected minimum iOS version $minimum_ios"; exit 1 ;;
+          esac
+          xcrun simctl install "$simulator" "$app"
           launch_result=$(xcrun simctl launch "$simulator" "$APP_BUNDLE_ID")
           echo "$launch_result"
           app_pid=$(printf '%s\n' "$launch_result" | awk -v bundle="$APP_BUNDLE_ID" '$1 == bundle ":" && $2 ~ /^[0-9]+$/ { print $2 }')

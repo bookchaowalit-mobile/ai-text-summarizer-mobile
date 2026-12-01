@@ -11,7 +11,7 @@ owner decision D5 (BD-033), see
 `repository-catalog/portfolio/MOBILE-CONSOLIDATION-2026-10.md` in solo-empire.
 
 CI builds and tests the core library, compiles shared XAML/C# without a workload,
-builds the Android Debug package, and builds and launches the app on an iOS 27
+builds the Android Debug package, and builds and launches the app on an iOS 27.2
 simulator. The shared security workflow also runs in CI.
 
 .NET MAUI app for **Text Summarizer** — condense long text into its key sentences, on the device.
@@ -21,7 +21,7 @@ Part of [Chaowalit Greepoke](https://bookchaowalit.com)'s 101 Portfolio Projects
 ## Status
 
 - `src/TextSummarizer.Core` — plain `net11.0` class library with the app's domain
-  logic, covered by xUnit tests in `tests/TextSummarizer.Core.Tests` (18 tests).
+  logic, covered by xUnit tests in `tests/TextSummarizer.Core.Tests` (21 tests).
 - `TextSummarizer.csproj` + XAML at the repo root — the .NET MAUI 11 app in the standard
   `dotnet new maui` layout (`App.xaml`, `AppShell.xaml`, `MauiProgram.cs`,
   `Platforms/Android`, `Platforms/iOS`, `Resources/`). One page, **Summarize**: paste text, pick a sentence budget, get the extractive summary with word counts, compression, reading time and keywords.
@@ -49,10 +49,11 @@ Part of [Chaowalit Greepoke](https://bookchaowalit.com)'s 101 Portfolio Projects
 dotnet test tests/TextSummarizer.Core.Tests                                    # core + unit tests
 dotnet build TextSummarizer.csproj -c Release -p:MauiSharedCheck=true          # app XAML/C# check, no workload needed
 dotnet workload install maui-android && dotnet build TextSummarizer.csproj -f net11.0-android   # Android app (needs Android SDK + JDK 21)
+dotnet workload install maui-ios && dotnet build TextSummarizer.csproj -f net11.0-ios -p:TargetFrameworks=net11.0-ios -p:RuntimeIdentifier=iossimulator-arm64
 ```
 
 On Linux, the app uses the Android target. The iOS simulator build requires
-macOS with Xcode 27.2 or later and an iOS 27 simulator runtime.
+macOS with Xcode 27.2 selected and the iOS 27.2 simulator runtime.
 
 `global.json` pins SDK `11.0.100` and workload set `11.0.100.1`. Android builds
 require JDK 21 and the Android 37 SDK. The app supports Android 7.0 (API 24) and
