@@ -49,7 +49,7 @@ Part of [Chaowalit Greepoke](https://bookchaowalit.com)'s 101 Portfolio Projects
 dotnet test tests/TextSummarizer.Core.Tests                                    # core + unit tests
 dotnet build TextSummarizer.csproj -c Release -p:MauiSharedCheck=true          # app XAML/C# check, no workload needed
 dotnet workload install maui-android && dotnet build TextSummarizer.csproj -f net11.0-android   # Android app (needs Android SDK + JDK 21)
-dotnet workload install maui-ios && dotnet build TextSummarizer.csproj -f net11.0-ios -p:TargetFrameworks=net11.0-ios -p:RuntimeIdentifier=iossimulator-arm64
+dotnet workload install maui-ios && dotnet build TextSummarizer.csproj -p:MauiIosSimulatorCheck=true
 ```
 
 On Linux, the app uses the Android target. The iOS simulator build requires

@@ -3,6 +3,9 @@
     <!-- iOS needs macOS to build; Linux hosts (incl. CI) build Android only. -->
     <TargetFrameworks>net11.0-android</TargetFrameworks>
     <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('linux'))">$(TargetFrameworks);net11.0-ios</TargetFrameworks>
+    <!-- Keep iOS-only validation scoped to the app instead of overriding project references. -->
+    <TargetFrameworks Condition="'$(MauiIosSimulatorCheck)' == 'true'">net11.0-ios</TargetFrameworks>
+    <RuntimeIdentifier Condition="'$(MauiIosSimulatorCheck)' == 'true'">iossimulator-arm64</RuntimeIdentifier>
     <!-- Workload-free compile check of the shared XAML/C# (no Platforms/):
          dotnet build TextSummarizer.csproj -p:MauiSharedCheck=true -->
     <TargetFrameworks Condition="'$(MauiSharedCheck)' == 'true'">net11.0</TargetFrameworks>

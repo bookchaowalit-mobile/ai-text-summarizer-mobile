@@ -89,7 +89,7 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks
       - run: dotnet workload install maui-ios
-      - run: dotnet build TextSummarizer.csproj -f net11.0-ios -p:TargetFrameworks=net11.0-ios --configuration Debug -p:RuntimeIdentifier=iossimulator-arm64
+      - run: dotnet build TextSummarizer.csproj --configuration Debug -p:MauiIosSimulatorCheck=true
       - name: Launch on an iOS 27.2 simulator
         shell: bash
         env:
