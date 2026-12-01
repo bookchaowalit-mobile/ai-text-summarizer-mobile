@@ -1,7 +1,10 @@
 {
   "sdk": {
-    "version": "8.0.400",
-    "rollForward": "latestFeature",
+    "version": "11.0.100",
+    "rollForward": "disable",
     "allowPrerelease": false
+  },
+  "workload": {
+    "version": "11.0.100.1"
   }
 }

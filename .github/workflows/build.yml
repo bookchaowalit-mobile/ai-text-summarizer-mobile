@@ -14,9 +14,6 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# The .NET SDK is pinned by global.json (8.0.4xx feature band). Without it the
-# runner's newest preinstalled SDK (10.x) builds the app and rejects the
-# net8.0-android workload as end-of-support (NETSDK1202).
 
 jobs:
   core:
@@ -62,9 +59,55 @@ jobs:
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - run: dotnet workload install maui-android
-      - run: dotnet build TextSummarizer.csproj -f net8.0-android --configuration Debug
+      - run: dotnet build TextSummarizer.csproj -f net11.0-android --configuration Debug
+      - name: Verify Android package identity and minimum SDK
+        env:
+          APP_PACKAGE_ID: com.bookchaowalit.textsummarizer
+        run: |
+          apk="bin/Debug/net11.0-android/$APP_PACKAGE_ID-Signed.apk"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$apk" > "$RUNNER_TEMP/android-package.txt"
+          grep -F "package: name='$APP_PACKAGE_ID'" "$RUNNER_TEMP/android-package.txt"
+          grep -Fx "sdkVersion:'24'" "$RUNNER_TEMP/android-package.txt"
+
+  ios:
+    name: iOS simulator build and launch
+    runs-on: xcode-27
+    timeout-minutes: 30
+    needs: [core, app-shared]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5.4.0
+        with:
+          global-json-file: global.json
+      - name: Report Xcode and SDK versions
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+      - run: dotnet workload install maui-ios
+      - run: dotnet build TextSummarizer.csproj -f net11.0-ios --configuration Debug -p:RuntimeIdentifier=iossimulator-arm64
+      - name: Launch on an iOS 27 simulator
+        shell: bash
+        env:
+          APP_BUNDLE_ID: com.bookchaowalit.textsummarizer
+        run: |
+          simulator=$(xcrun simctl list devices available --json | jq -r '
+            [.devices | to_entries[] | select(.key | contains(".iOS-27-")) | .value[] |
+              select(.isAvailable and (.deviceTypeIdentifier | contains(".iPhone-")))]
+            | first | .udid // empty')
+          test -n "$simulator" || { echo '::error::No iOS 27 iPhone simulator is available'; exit 1; }
+          xcrun simctl bootstatus "$simulator" -b
+          xcrun simctl install "$simulator" bin/Debug/net11.0-ios/iossimulator-arm64/TextSummarizer.app
+          launch_result=$(xcrun simctl launch "$simulator" "$APP_BUNDLE_ID")
+          echo "$launch_result"
+          app_pid=$(printf '%s\n' "$launch_result" | awk -v bundle="$APP_BUNDLE_ID" '$1 == bundle ":" && $2 ~ /^[0-9]+$/ { print $2 }')
+          test -n "$app_pid"
+          sleep 5
+          xcrun simctl spawn "$simulator" launchctl list |
+            awk -v pid="$app_pid" '$1 == pid { running = 1 } END { exit !running }'
 
   security:
     uses: bookchaowalit/platform-ci-workflows/.github/workflows/security.yml@493a7f5c322219e61245cf17f1fa34de2c35a22b # v1.6.6
